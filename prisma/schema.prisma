@@ -1,0 +1,128 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model User {
+  id_user    Int      @id @default(autoincrement()) @map("id_user")
+  username   String   @unique
+  password   String
+  nama_lengkap String
+  role       Role     @default(PETUGAS)
+  status_aktif Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  
+  logs       LogAktivitas[]
+
+  @@index([username])
+  @@index([role])
+  @@map("tb_user")
+}
+
+model Tarif {
+  id_tarif        Int     @id @default(autoincrement()) @map("id_tarif")
+  jenis_kendaraan JenisKendaraan
+  tarif_per_jam   Decimal @db.Decimal(10, 2)
+  tarif_per_hari  Decimal @db.Decimal(10, 2)
+  keterangan      String?
+  created_at      DateTime @default(now())
+
+  @@index([jenis_kendaraan])
+  @@map("tb_tarif")
+}
+
+model AreaParkir {
+  id_area   Int     @id @default(autoincrement()) @map("id_area")
+  nama_area String  @unique
+  kapasitas Int
+  tersedia  Int
+  created_at DateTime @default(now())
+
+  @@index([nama_area])
+  @@map("tb_area_parkir")
+}
+
+model Kendaraan {
+  id_kendaraan    Int     @id @default(autoincrement()) @map("id_kendaraan")
+  no_plat         String  @unique
+  jenis_kendaraan JenisKendaraan
+  warna           String?
+  pemilik         String?
+  created_at      DateTime @default(now())
+
+  transaksi       Transaksi[]
+
+  @@index([no_plat])
+  @@index([jenis_kendaraan])
+  @@map("tb_kendaraan")
+}
+
+model Transaksi {
+  id_transaksi      Int     @id @default(autoincrement()) @map("id_transaksi")
+  no_plat           String
+  jenis_kendaraan   JenisKendaraan
+  area              String?
+  waktu_masuk       DateTime
+  waktu_keluar      DateTime?
+  durasi_jam        Decimal? @db.Decimal(5, 2)
+  biaya_parkir      Decimal? @db.Decimal(10, 2)
+  metode_pembayaran String?
+  uang_diberikan    Decimal? @db.Decimal(10, 2)
+  kembalian         Decimal? @db.Decimal(10, 2)
+  no_referensi      String?
+  status            StatusTransaksi @default(MASUK)
+  created_at        DateTime @default(now())
+
+  kendaraan         Kendaraan @relation(fields: [no_plat], references: [no_plat], onDelete: Cascade)
+
+  @@index([no_plat])
+  @@index([waktu_masuk])
+  @@index([no_referensi])
+  @@map("tb_transaksi")
+}
+
+model LogAktivitas {
+  id_log    Int     @id @default(autoincrement()) @map("id_log")
+  id_user   Int
+  aktivitas String
+  waktu     DateTime @default(now())
+
+  user      User @relation(fields: [id_user], references: [id_user], onDelete: Cascade)
+
+  @@index([id_user])
+  @@index([waktu])
+  @@map("tb_log_aktivitas")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum Role {
+  ADMIN
+  PETUGAS
+  OWNER
+}
+
+enum JenisKendaraan {
+  MOBIL
+  MOTOR
+  TRUCK
+}
+
+enum StatusTransaksi {
+  MASUK
+  KELUAR
+}
